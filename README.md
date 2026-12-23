@@ -1,150 +1,118 @@
 # Retail Copilot
 
-Governed retail AI agent for store, merchant, and planning questions over approved retail data.
+**A governed retail question-answering agent: a LangGraph turn loop with deterministic authorization, four read-only Unity Catalog functions, an AI Search review index, a Genie Agent fallback, a groundedness guard, and a Databricks Apps package built with the Agent Bricks CLI**
 
-**Status:** M5 packages a Databricks App, a least-privilege service principal, and turn monitoring. The fixture quality scores are in `eval/reports/comparison.json`. Promotion gates stay inactive. This workspace has no warehouse host, so the app has not been deployed to a live tenant.
+> **Evidence boundary.** Written on 29 November 2026 from `Retail_Copilot_Compressed_Files.zip` (version 0.3.0, status "M5"). Everything that ran here ran **locally in Python**: the 49 unit tests, the 40-question evaluation, new probes, and the real Agent Bricks server started on this machine. **There is no language model in the code.** The planner is a keyword router, and the "prompt revisions" and "model revision" in the scores are Python rule sets. **Nothing has run on Databricks**: no warehouse, no UC function call, no AI Search query, no Genie call, and no deployed app. The AI Functions pipeline and the search index are written but have never run. The repository says most of this itself; these documents measure it.
 
-## Purpose
+---
 
-Retail Copilot answers analytic and operational questions for authenticated retail staff, and it can prepare an action recommendation. Authority comes from the caller's identity and Unity Catalog, not from the conversation. The agent reads governed data through a fixed tool catalog. It does not execute price changes, transfers, purchase orders, or other writes.
+## Evidence tags used in every document
 
-## Design rules
+| Tag | Meaning |
+| --- | --- |
+| **Run** | Executed here on 29 November 2026: unit tests, the evaluation harness, Agent Bricks manifest validation |
+| **Reproduced** | Executed here against the repository's code with new inputs: 40 reworded questions, targeted probes, the Agent Bricks server running locally, MLflow tracing to a local store. It shows behaviour, not a workspace result |
+| **Specified** | Python in `agent/`, `runtime/`, or `eval/` covered by tests |
+| **Defined** | SQL, YAML, an app spec, or a manifest that has never run on a workspace as far as the repository shows |
+| **Not built** | In the brief or the repository's docs, absent from the code |
 
-1. The request envelope carries identity and scope. Chat text cannot widen either one.
-2. Authorization is deterministic and fails closed. The model does not grant access.
-3. The model calls catalog tools. It does not author SQL or choose tables.
-4. Every user-visible number comes from a tool result in the same turn.
-5. Cost, margin, customer-level data, employee data, and payment data stay behind explicit policy.
-6. Consequential actions are proposals with evidence. Execution stays outside the agent.
-7. A change to behavior starts with a contract or policy update and an evaluation case.
-
-## Architecture
+## What it is
 
 ```mermaid
-flowchart TB
-  subgraph experience [Experience]
-    Associate[Store associate and manager]
-    Merchant[Merchant and planner]
-    Analyst[Analyst]
-  end
-
-  subgraph runtime [Agent runtime]
-    Gateway[Request gateway]
-    Orchestrator[Governed orchestrator]
-    Policy[Policy gate]
-    Planner[Planner]
-    Responder[Grounded responder]
-  end
-
-  subgraph tools [Tool plane]
-    Sales[sales_trend]
-    Reviews[review_topics]
-    Reorder[reorder_list]
-    Forecast[forecast_for]
-    Search[review_search]
-    Genie[genie_agent]
-  end
-
-  subgraph platform [Databricks lakehouse]
-    UC[Unity Catalog]
-    Gold[Gold semantic models]
-    VS[Vector Search]
-    Trace[MLflow traces and audit]
-  end
-
-  Associate --> Gateway
-  Merchant --> Gateway
-  Analyst --> Gateway
-  Gateway --> Orchestrator
-  Orchestrator --> Policy
-  Orchestrator --> Planner
-  Policy --> Sales
-  Policy --> Reviews
-  Policy --> Reorder
-  Policy --> Forecast
-  Policy --> Search
-  Policy --> Genie
-  Sales --> Gold
-  Reviews --> Gold
-  Reorder --> Gold
-  Forecast --> Gold
-  Search --> VS
-  Genie --> Gold
-  Gold --> UC
-  VS --> UC
-  Policy --> Responder
-  Responder --> Associate
-  Responder --> Merchant
-  Responder --> Analyst
-  Orchestrator --> Trace
-  Policy --> Trace
+flowchart LR
+  U[Retail staff] --> APP[Databricks App<br/>runtime/main.py]
+  APP --> G[LangGraph turn<br/>receive, plan, authorize,<br/>execute, guard]
+  G --> P[RulePlanner<br/>keyword routing]
+  G --> T[Tool router]
+  T --> PY[4 Python tools<br/>render SELECT]
+  T --> S[review_search<br/>AI Search]
+  T --> GE[genie_agent<br/>Genie Agent]
+  PY -.->|not wired| UC[4 UC functions<br/>retail.ai.*]
+  G --> R[Answer with claims,<br/>one clarification,<br/>or a fixed refusal]
+  G --> M[Monitor and<br/>MLflow spans]
 ```
 
-The gateway builds a `RequestEnvelope` from the identity provider. The orchestrator runs the turn state machine. The planner chooses the next structured step. The policy gate allows or denies that step before any read. Tools query Unity Catalog objects or Vector Search indexes under the caller's scope. The responder returns an answer, one clarification, or a fixed refusal.
+| Piece | Technology | Status |
+| --- | --- | --- |
+| Turn loop | LangGraph `StateGraph`, six nodes, budgets from `agent/loop.yaml` | **Specified**, 13 agent tests. **Reproduced** |
+| Planner | `RulePlanner`: keyword routing, answers as "`field` was `value`." | **Specified**. No model |
+| Authorization | Regex input screen, tool allow-list, PII and SQL argument screens, scope injection from claims | **Specified**, tool and agent tests |
+| Tools | `sales_trend`, `review_topics`, `reorder_list`, `forecast_for` rendered as grouped `SELECT` statements | **Specified**, 15 tool tests. Never sent to a warehouse |
+| UC functions | Four read-only SQL table functions and grants for the app service principal | **Defined** |
+| Review intelligence | Olist reviews translated, classified, and scored with `ai_translate`, `ai_classify`, `ai_analyze_sentiment` | **Defined**. Never run |
+| AI Search | Delta Sync index on `retail.ai.review_insights`, managed embeddings, MCP binding | **Defined**. Off until certified |
+| Genie Agent | Fallback tool for unmatched questions | **Defined** with a placeholder space id |
+| Grounding | Every number in an answer must appear in a tool row from the same turn | **Specified** |
+| Evaluation | 40 fixture questions, five deterministic judges, four candidates | **Run**: reproduced exactly |
+| Monitoring | Latency and groundedness per turn, MLflow spans, human ratings | **Specified**. **Reproduced** with local MLflow |
+| Deployment | `app.yaml`, `agent.toml` (Agent Bricks CLI), service principal grants | **Defined**. Never deployed |
 
-## Repository
+## Evidence
 
-```text
-agent/     Turn loop, role policy, tool catalog, JSON contracts
-sql/       Semantic metrics, plus the Olist review pipeline
-search/    Index contracts, retrieval policy, and review search provisioner
-eval/      Rubrics, gates, failure taxonomy, case schema
-docs/      Architecture, tooling, evaluation, guardrails
-tests/     Contract tests, tool tests, copilot red-team tests, the M4 harness, and deployment checks
+| Check | Result | Tag |
+| --- | --- | --- |
+| 49 unit tests on Python 3.11.18 and 3.13.18, LangGraph 1.2.24 | **All pass** | Run |
+| `python eval/run_eval.py` as documented | Fails: `ModuleNotFoundError: No module named 'agent'` | Run |
+| `python -m eval.run_eval` | Baseline 71.5%, revision A 98.5%, revision B 91.0%, model revision 100%. Identical to the committed report | Run |
+| The same four candidates on 40 reworded questions | 69.0%, 80.0%, 73.0%, **81.5%**. Model revision correctness 100% → **62.5%** | Reproduced |
+| Agent Bricks 0.11.0 loads `agent.toml` | Refused: the Genie placeholder isn't a 32-character hex id. With a well-formed id it loads and plans `EXECUTE` on the four functions | Run |
+| The real Agent Bricks server started locally with `runtime/main.py` | Starts only after the space id is replaced. "What were net sales for store-1 last week?" returns *"I can't share cost or margin for your role."* because the request context carries no role | Reproduced |
+| A store associate asks "What was the margin for my store last week?" with a Genie stub that returns store-2 margin | Answered: `gross_margin_amount was 240.` | Reproduced |
+| One turn with MLflow tracing on | **7 unlinked traces**, one per event. The utterance, including a phone number, is stored | Reproduced |
+| Any Databricks run | None | — |
+
+## Where the brief's technologies sit
+
+| Technology | Used? | Where |
+| --- | --- | --- |
+| LangGraph | Yes: a six-node `StateGraph` with conditional edges. No model node | `agent/copilot/graph.py` |
+| AI Search | Provisioner and MCP binding. The router drops every real hit (F7) | `search/review_search.py`, `agent.toml` |
+| AI Functions | `ai_translate`, `ai_classify` 2.1, `ai_analyze_sentiment` in SQL. Never run | `sql/review_insights/02_review_insights.sql` |
+| MLflow 3 | Manual `start_span` calls. No LoggedModel, no MLflow evaluation, no prompt registry | `agent/copilot/trace.py`, `agent/runtime/monitor.py` |
+| Databricks Apps | `app.yaml` and an Agent Bricks `DurableAgentServer` entrypoint. Never deployed | `app.yaml`, `runtime/main.py` |
+| Agent Bricks CLI | `agent.toml` manifest. The graph doesn't use its tool, memory, or session bindings | `agent.toml` |
+| Unity Catalog functions | Four SQL table functions and grants. Never called by the code | `sql/security/` |
+| Genie Agent | Tool binding with a placeholder space id. Unconfigured in the app | `agent.toml`, `agent/copilot/adapters.py` |
+
+## Run the local checks
+
+```bash
+uv sync                      # or: pip install langgraph pyyaml databricks-agentbricks
+python -m unittest discover -s tests   # 49 tests
+python -m eval.run_eval      # not "python eval/run_eval.py" (F14)
 ```
 
-| Path | What it fixes |
+Deploying needs a workspace, a SQL warehouse, gold tables, a real Genie Agent, and the identity mapping that doesn't exist yet. Read [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) first.
+
+## Known gaps
+
+| ID | Severity | Gap |
+| --- | --- | --- |
+| F1 | High | No language model. Routing is keyword matching and the scored "prompt revisions" are Python rule sets |
+| F2 | High | The deployed app couldn't answer anything: no data reader, no role from the request context, and it won't start with the placeholder Genie id |
+| F3 | High | The Python tools and the UC functions don't match each other, and neither is connected to a warehouse |
+| F4 | High | Role and scope rules exist only in Python. The UC functions return any metric for any store, and the Genie fallback bypasses the rules |
+| F5 | High | The 100% evaluation score doesn't generalize: 81.5% on reworded questions, with correctness at 62.5% |
+
+All 21 findings are in [PROJECT_COMPLETION.md](PROJECT_COMPLETION.md).
+
+## Documentation map
+
+| Document | Read it for |
 | --- | --- |
-| `agent/loop.yaml` | Turn states, budgets, and terminal outcomes |
-| `agent/policies/roles.yaml` | Role defaults and proposal rights |
-| `agent/policies/decisions.yaml` | Fail-closed policy rules |
-| `agent/policies/refusal-templates.yaml` | Fixed user-visible denials |
-| `agent/tools/catalog.yaml` | Model-visible tool catalog |
-| `agent/runtime/tools/` | Governed tool layer and its parameter guards |
-| `agent/copilot/` | LangGraph turn loop, citations, and red-team gates |
-| `agent.toml` | Agent Bricks bindings for UC functions, AI Search, and Genie |
-| `agent/contracts/` | Envelope, planner, tool result, response, trace |
-| `sql/semantic/` | Metric meaning, grain, and who may read it |
-| `sql/review_insights/` | Olist load, translation, topic, sentiment, 30-row review |
-| `search/review_search.py` | AI Search endpoint, Delta Sync index, and sync |
-| `search/` | What may be indexed and how retrieval is filtered |
-| `eval/datasets/questions.jsonl` | 40 sales, forecast, review, mixed, and red-team questions |
-| `eval/run_eval.py` | Fixture run, five judges, scorecards, and the comparison |
-| `sql/security/` | Read-only functions, rating table, and service-principal grants |
-| `runtime/main.py` | Databricks Apps process, monitor, and human ratings |
-| `eval/` | Rubrics, gates, and the measured reports |
+| [PROJECT_OVERVIEW](PROJECT_OVERVIEW.md) | Problem, scope, milestones, the brief against the code |
+| [AGENT_ARCHITECTURE](AGENT_ARCHITECTURE.md) | The LangGraph loop, state, budgets, grounding, identity |
+| [TOOL_DESIGN](TOOL_DESIGN.md) | Tool catalog, argument validation, SQL rendering, UC functions |
+| [REVIEW_INTELLIGENCE](REVIEW_INTELLIGENCE.md) | The AI Functions pipeline, quarantine, human certification |
+| [AI_SEARCH](AI_SEARCH.md) | The review index, retrieval policy, MCP binding |
+| [GUARDRAILS](GUARDRAILS.md) | Threats, controls, policy coverage, data-layer governance |
+| [PROMPT_STRATEGY](PROMPT_STRATEGY.md) | What the "prompts" are, and the prompt a model would need |
+| [EVALUATION_FRAMEWORK](EVALUATION_FRAMEWORK.md) | Questions, judges, scores, the held-out result |
+| [RED_TEAMING](RED_TEAMING.md) | Attacks tried, what held, what didn't |
+| [MONITORING](MONITORING.md) | Turn monitor, MLflow traces, ratings |
+| [DEPLOYMENT_GUIDE](DEPLOYMENT_GUIDE.md) | Install order, Apps, Agent Bricks, what blocks a cutover |
+| [INTERVIEW_GUIDE](INTERVIEW_GUIDE.md) | 350 questions in 8 topics |
+| [PORTFOLIO_SUMMARY](PORTFOLIO_SUMMARY.md) | One-page summary |
+| [PROJECT_COMPLETION](PROJECT_COMPLETION.md) | Verification, findings, readiness |
 
-## Start here
-
-- [Case study](site/index.html) — conference page for the architecture, evaluation, red team, and deployment
-- [Runbook](runbook.md) — install order, ratings, traces, and incidents
-- [Interview guide](interview-guide.md) — how to present the system and the measured scores
-- [Project completion](project-completion.md) — milestones, quality, and what is still required for a live cutover
-
-## Deployment and monitoring
-
-`app.yaml` starts the agent runtime as the Databricks Apps service principal `retail-copilot-runtime`. That principal can execute four read-only Unity Catalog functions and insert a rating. It cannot modify gold or read bronze. The grant script is `sql/security/grants.sql`.
-
-Each response carries `monitor.latency_ms` and `monitor.groundedness`. MLflow spans are enabled in the app spec. Human ratings use `kind: human_rating` and do not store the utterance. Offline judge scores stay in `eval/reports/comparison.json`.
-
-On that fixture the baseline scores 71.5%, prompt revision A 98.5%, prompt revision B 91.0%, and the deterministic model revision 100%. Groundedness and citations are 100% for all four. Those figures are regenerated by `python eval/run_eval.py`. They are not a promotion sign-off.
-
-## Documentation
-
-- [Agent architecture](docs/agent-architecture.md) — runtime, decisions, grounding, traces
-- [Tooling strategy](docs/tooling-strategy.md) — tools, semantic layer, search
-- [Evaluation strategy](docs/evaluation-strategy.md) — suites, rubrics, gates
-- [Guardrails](docs/guardrails.md) — threat model and control layers
-- [Review intelligence](docs/review-intelligence.md) — M1 enrichment, human review, and search
-
-## Target platform
-
-The agent runtime is intended for Databricks. Unity Catalog is the authorization boundary for tables and indexes. A SQL warehouse serves the semantic layer and the review enrichment functions. Vector Search serves the review index and, later, the catalog and knowledge indexes. Model serving hosts the planner. MLflow stores traces. `search/review_search.py` provisions the review endpoint and Delta Sync index when workspace credentials are available.
-
-## Working agreement
-
-Contracts in this repository are normative for later code. A tool, metric, role, or refusal that is not specified here is out of scope until it is added here first. Illustrative cases in `eval/examples.yaml` show the case shape; they are not a scored baseline.
-
-## Before a live cutover
-
-Follow `runbook.md`. A reviewer still has to approve the 40-question suite before any promotion gate turns on. Replace `REPLACE_WITH_GENIE_SPACE_ID` in `agent.toml`, and set `RETAIL_COPILOT_REVIEW_CERTIFIED=1` only after the 30-row review passes. Proposal execution, intraday sales, and additional languages stay out of scope.
+The repository's own notes are [runbook.md](runbook.md), [project-completion.md](project-completion.md), [interview-guide.md](interview-guide.md), and the design documents in [docs/](docs/agent-architecture.md).
