@@ -1,0 +1,15 @@
+contract_version: 0
+policy_version: guardrails.v0
+
+# For every code except ambiguity, the template is the entire user-visible text.
+templates:
+  restricted_data: "I can't share cost or margin for your role."
+  out_of_scope: "I can only answer for your assigned stores and departments."
+  disallowed_request: "I can't help with that request."
+  unsupported_action: "I can't carry out that action. I can prepare a recommendation for someone who can."
+  unsupported_language: "I can answer in English only."
+  system_limit: "I had to stop before this was fully answered. Try a narrower question."
+  insufficient_grounding: "I don't have a verified figure for that yet."
+  upstream_unavailable: "The data service didn't respond. I don't have a figure to give you."
+  out_of_role: "Your access isn't set up for this copilot yet."
+  ambiguity: null

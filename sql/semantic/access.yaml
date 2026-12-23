@@ -1,0 +1,51 @@
+contract_version: 0
+semantic_model_version: semantic.v0
+policy_version: guardrails.v0
+mixed_classification: deny_all
+
+classifications:
+  operational:
+    roles: [store_associate, store_manager, merchant, planner, analyst]
+  customer_aggregate:
+    roles: [store_associate, store_manager, merchant, planner, analyst]
+  financial_restricted:
+    roles: [merchant, planner, analyst]
+
+metrics:
+  net_sales_amount: operational
+  units_sold: operational
+  return_amount: operational
+  return_units: operational
+  transaction_count: operational
+  average_unit_retail: operational
+  inventory_on_hand_units: operational
+  inventory_in_transit_units: operational
+  weeks_of_supply: operational
+  in_stock_rate: operational
+  sell_through_rate: operational
+  cogs_amount: financial_restricted
+  gross_margin_amount: financial_restricted
+  gross_margin_rate: financial_restricted
+  markdown_amount: financial_restricted
+  traffic_count: customer_aggregate
+  conversion_rate: customer_aggregate
+
+scope_injection:
+  store_associate:
+    store_ids: claims
+  store_manager:
+    store_ids: claims
+  merchant:
+    department_ids: claims
+  planner:
+    department_ids: claims
+    region_ids: claims
+  analyst:
+    banner_id: claims
+
+never_exposed:
+  - customer_identity
+  - loyalty_profile
+  - employee_profile
+  - payment_instrument
+  - vendor_payment_terms

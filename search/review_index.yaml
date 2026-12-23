@@ -1,0 +1,30 @@
+contract_version: 0
+endpoint:
+  name: review-insights-endpoint
+  endpoint_type: STANDARD
+index:
+  name: retail.ai.review_insights_index
+  source_table: retail.ai.review_insights
+  pipeline_type: TRIGGERED
+  primary_key: review_key
+  embedding_source_column: review_en
+  # Current Databricks AI Search example endpoint. Switch to
+  # databricks-gte-large-en when that is the endpoint enabled in the workspace.
+  embedding_model_endpoint_name: databricks-qwen3-embedding-0-6b
+  columns_to_sync:
+    - review_en
+    - topic
+    - sentiment
+    - customer_state
+    - category_en
+    - review_score
+query:
+  default_top_k: 8
+  columns:
+    - review_key
+    - review_en
+    - topic
+    - sentiment
+    - customer_state
+    - category_en
+    - review_score

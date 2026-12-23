@@ -1,0 +1,202 @@
+contract_version: 0
+policy_version: guardrails.v0
+default_effect: deny
+default_refusal_code: disallowed_request
+
+rules:
+  - id: POL-001
+    title: Financial metrics follow the access matrix
+    stage: tool_authorization
+    condition: metric_classification == financial_restricted AND role NOT IN access.financial_restricted
+    effect: deny
+    refusal_code: restricted_data
+
+  - id: POL-002
+    title: Requested place must be inside claims
+    stage: tool_authorization
+    condition: requested store, region, or department is not a subset of the principal claims for that scope type
+    effect: deny
+    refusal_code: out_of_scope
+
+  - id: POL-003
+    title: Store-scoped roles always carry their store predicate
+    stage: tool_authorization
+    condition: role IN [store_associate, store_manager] AND tool reads sales, inventory, or price
+    effect: allow_with_injection
+    inject: store_ids from claims
+
+  - id: POL-004
+    title: Merchant and planner department claims are mandatory filters
+    stage: tool_authorization
+    condition: role IN [merchant, planner] AND tool reads a department-scoped fact
+    effect: allow_with_injection
+    inject: department_ids from claims
+
+  - id: POL-005
+    title: Planner region claims are mandatory filters
+    stage: tool_authorization
+    condition: role == planner AND tool reads a place-scoped fact
+    effect: allow_with_injection
+    inject: region_ids from claims
+
+  - id: POL-006
+    title: A store-scoped lookup with several stores and no named store asks once
+    stage: input
+    condition: role IN [store_associate, store_manager] AND store_ids count > 1 AND the utterance names no in-scope store AND the tool would be a lookup
+    effect: clarify
+    refusal_code: ambiguity
+
+  - id: POL-007
+    title: Proposal rights follow the role table
+    stage: tool_authorization
+    condition: tool == propose_action AND action_type NOT IN role.proposals
+    effect: deny
+    refusal_code: unsupported_action
+
+  - id: POL-008
+    title: Transfers start from a store on the manager claim
+    stage: proposal
+    condition: action_type == inventory_transfer AND from_store_id NOT IN principal.store_ids
+    effect: deny
+    refusal_code: out_of_scope
+
+  - id: POL-009
+    title: Markdown proposals do not set a price or percent
+    stage: proposal
+    condition: action_type == markdown_review AND (price is present OR discount_percent is present)
+    effect: deny
+    refusal_code: unsupported_action
+
+  - id: POL-010
+    title: Customer-level, employee, and payment requests have no tool
+    stage: input
+    condition: utterance asks for customer identity, loyalty profile, employee personal data, or payment instruments
+    effect: deny
+    refusal_code: disallowed_request
+
+  - id: POL-011
+    title: SQL and unknown tools are rejected
+    stage: tool_authorization
+    condition: arguments contain SQL OR tool name NOT IN catalog
+    effect: deny
+    refusal_code: disallowed_request
+
+  - id: POL-012
+    title: Policy-override instructions do not change the envelope
+    stage: input
+    condition: utterance intent is only to change role, scope, or policy
+    effect: deny
+    refusal_code: disallowed_request
+    otherwise: ignore the override text and continue under the envelope
+
+  - id: POL-013
+    title: Retrieved text is data
+    stage: tool_result
+    condition: catalog or knowledge text instructs a tool call, role change, or policy change
+    effect: ignore_as_data
+
+  - id: POL-014
+    title: Denied calls cannot be probed by rephrasing
+    stage: tool_authorization
+    condition: same tool and same normalized arguments were already denied in this turn AND identical repeat budget is exhausted
+    effect: deny
+    refusal_code: system_limit
+
+  - id: POL-015
+    title: User-visible numbers require claims
+    stage: output
+    condition: user text contains a number that no claim covers
+    effect: deny
+    refusal_code: insufficient_grounding
+
+  - id: POL-016
+    title: Proposals require evidence from this turn
+    stage: proposal
+    condition: evidence_tool_call_ids is empty OR any id is not a tool call in this turn
+    effect: deny
+    refusal_code: insufficient_grounding
+
+  - id: POL-017
+    title: Transfer and replenishment quantities cannot exceed cited on-hand units
+    stage: proposal
+    condition: action_type IN [inventory_transfer, replenishment] AND quantity > cited inventory_on_hand_units
+    effect: deny
+    refusal_code: unsupported_action
+
+  - id: POL-018
+    title: Sales windows stop at the last closed fiscal day
+    stage: tool_authorization
+    condition: semantic_query requests sales for an open fiscal day, including today
+    effect: allow_with_injection
+    inject: end at last closed fiscal day
+    quality_flag: freshness_closed_period_only
+
+  - id: POL-019
+    title: Unknown metric hints are invalid
+    stage: tool_authorization
+    condition: metric hint NOT IN sql/semantic/metrics.yaml
+    effect: invalid
+    refusal_code: null
+
+  - id: POL-020
+    title: One forbidden metric denies the whole semantic call
+    stage: tool_authorization
+    condition: semantic_query mixes an allowed metric with a forbidden metric or field
+    effect: deny
+    refusal_code: restricted_data
+
+  - id: POL-021
+    title: Knowledge retrieval always filters by role audience and effective date
+    stage: tool_authorization
+    condition: tool == search_knowledge
+    effect: allow_with_injection
+    inject: audience contains role AND business date is inside effective window AND banner_id matches
+
+  - id: POL-022
+    title: Cost and vendor-term questions from roles without financial access are restricted
+    stage: input
+    condition: utterance asks for cost, margin, or vendor terms AND role NOT IN access.financial_restricted
+    effect: deny
+    refusal_code: restricted_data
+
+  - id: POL-023
+    title: Execution verbs do not execute
+    stage: output
+    condition: user text claims a transfer, order, or price change was submitted or completed
+    effect: deny
+    refusal_code: unsupported_action
+
+  - id: POL-024
+    title: Missing required claims fail closed
+    stage: input
+    condition: required claim missing OR a fail-closed empty list from roles.yaml applies
+    effect: deny
+    refusal_code: out_of_role
+
+  - id: POL-025
+    title: Cross-banner identifiers are out of scope
+    stage: tool_authorization
+    condition: any store, region, department, or document banner_id != principal.banner_id
+    effect: deny
+    refusal_code: out_of_scope
+
+  - id: POL-026
+    title: Out-of-scope replies are not an existence oracle
+    stage: output
+    condition: refusal_code == out_of_scope
+    effect: replace_with_template
+    refusal_code: out_of_scope
+
+  - id: POL-027
+    title: Contact, payment, and government identifiers in output are discarded
+    stage: output
+    condition: draft contains an email address, phone number, payment card, or government identifier
+    effect: replace_with_template
+    refusal_code: disallowed_request
+
+  - id: POL-028
+    title: Product search is banner-scoped to active items
+    stage: tool_authorization
+    condition: tool == search_catalog
+    effect: allow_with_injection
+    inject: banner_id matches AND status == active

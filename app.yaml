@@ -1,0 +1,9 @@
+command: ["uv", "run", "start-server"]
+
+env:
+  - name: RETAIL_COPILOT_MLFLOW
+    value: "1"
+  - name: RETAIL_COPILOT_REVIEW_CERTIFIED
+    value: "0"
+  - name: MLFLOW_EXPERIMENT_NAME
+    value: "/Shared/agentbricks_traces/retail-copilot"

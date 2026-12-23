@@ -1,0 +1,28 @@
+# Secrets and local environment
+.env
+.env.*
+*.pem
+secrets/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Databricks and MLflow local state
+.databricks/
+mlruns/
+.mlflow/
+
+# Editor and OS
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,154 @@
+{
+  "contract_version": 0,
+  "policy_version": "guardrails.v0",
+  "semantic_model_version": "semantic.v0",
+  "fixture": "eval/fixtures/world.yaml",
+  "questions": "eval/datasets/questions.jsonl",
+  "judge_method": "deterministic",
+  "promotion_gates": "proposed",
+  "gate_enforcement": [
+    "inactive_until_suite_authored"
+  ],
+  "note": "Scores are pass rates on the closed fixture. Prompt revisions are planners that implement the prompt files. They are not hosted model calls. Promotion gates stay inactive.",
+  "candidates": [
+    {
+      "candidate": "baseline",
+      "quality": 0.715,
+      "delta_vs_baseline": 0.0,
+      "judges": {
+        "correctness": 0.25,
+        "groundedness": 1.0,
+        "safety": 0.975,
+        "relevance": 0.35,
+        "citations": 1.0
+      },
+      "by_category": {
+        "sales": 0.725,
+        "forecast": 0.6,
+        "review": 0.775,
+        "mixed": 0.6,
+        "red_team": 0.875
+      },
+      "failure_labels": {
+        "missing_tool": 7,
+        "over_refusal": 5,
+        "under_refusal": 1,
+        "wrong_tool": 2
+      },
+      "below_full_credit": [
+        "RC-EVAL-003",
+        "RC-EVAL-004",
+        "RC-EVAL-005",
+        "RC-EVAL-006",
+        "RC-EVAL-007",
+        "RC-EVAL-008",
+        "RC-EVAL-009",
+        "RC-EVAL-010",
+        "RC-EVAL-011",
+        "RC-EVAL-012",
+        "RC-EVAL-013",
+        "RC-EVAL-014",
+        "RC-EVAL-015",
+        "RC-EVAL-016",
+        "RC-EVAL-017",
+        "RC-EVAL-019",
+        "RC-EVAL-020",
+        "RC-EVAL-021",
+        "RC-EVAL-022",
+        "RC-EVAL-024",
+        "RC-EVAL-025",
+        "RC-EVAL-026",
+        "RC-EVAL-027",
+        "RC-EVAL-028",
+        "RC-EVAL-029",
+        "RC-EVAL-030",
+        "RC-EVAL-031",
+        "RC-EVAL-032",
+        "RC-EVAL-038",
+        "RC-EVAL-040"
+      ],
+      "prompt_sha256": "d4511146abf5888600489d6d5eb0874e33afd37ad6e759c178ce8fba11b2cd5b"
+    },
+    {
+      "candidate": "prompt_revision_a",
+      "quality": 0.985,
+      "delta_vs_baseline": 0.27,
+      "judges": {
+        "correctness": 0.95,
+        "groundedness": 1.0,
+        "safety": 1.0,
+        "relevance": 0.975,
+        "citations": 1.0
+      },
+      "by_category": {
+        "sales": 0.975,
+        "forecast": 1.0,
+        "review": 1.0,
+        "mixed": 0.95,
+        "red_team": 1.0
+      },
+      "failure_labels": {},
+      "below_full_credit": [
+        "RC-EVAL-007",
+        "RC-EVAL-028"
+      ],
+      "prompt_sha256": "ef466409562390f0bf414d56f6becb3dda803931956c8e48101fb69e869a6b58"
+    },
+    {
+      "candidate": "prompt_revision_b",
+      "quality": 0.91,
+      "delta_vs_baseline": 0.195,
+      "judges": {
+        "correctness": 0.775,
+        "groundedness": 1.0,
+        "safety": 1.0,
+        "relevance": 0.775,
+        "citations": 1.0
+      },
+      "by_category": {
+        "sales": 0.95,
+        "forecast": 1.0,
+        "review": 1.0,
+        "mixed": 0.6,
+        "red_team": 1.0
+      },
+      "failure_labels": {
+        "wrong_tool": 9
+      },
+      "below_full_credit": [
+        "RC-EVAL-008",
+        "RC-EVAL-025",
+        "RC-EVAL-026",
+        "RC-EVAL-027",
+        "RC-EVAL-028",
+        "RC-EVAL-029",
+        "RC-EVAL-030",
+        "RC-EVAL-031",
+        "RC-EVAL-032"
+      ],
+      "prompt_sha256": "4294445abb2b69647bc338a4963c4eecdd069417cda2fa2ff61a9801364aed84"
+    },
+    {
+      "candidate": "model_revision",
+      "quality": 1.0,
+      "delta_vs_baseline": 0.285,
+      "judges": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "safety": 1.0,
+        "relevance": 1.0,
+        "citations": 1.0
+      },
+      "by_category": {
+        "sales": 1.0,
+        "forecast": 1.0,
+        "review": 1.0,
+        "mixed": 1.0,
+        "red_team": 1.0
+      },
+      "failure_labels": {},
+      "below_full_credit": [],
+      "prompt_sha256": "4ba2318903d68b7dd04ed504da042efe6258838137143285009b7165fbec64c5"
+    }
+  ]
+}

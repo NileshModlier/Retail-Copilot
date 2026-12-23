@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:retail-copilot:schema:trace-event:0",
+  "title": "TraceEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "policy_version",
+    "trace_id",
+    "turn_id",
+    "event_id",
+    "event_type",
+    "at",
+    "principal_id",
+    "role"
+  ],
+  "properties": {
+    "contract_version": { "const": 0 },
+    "policy_version": { "const": "guardrails.v0" },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "turn_id": { "type": "string", "minLength": 1 },
+    "event_id": { "type": "string", "minLength": 1 },
+    "event_type": {
+      "enum": [
+        "turn_started",
+        "authorization_decision",
+        "planner_decision",
+        "tool_called",
+        "tool_returned",
+        "output_checked",
+        "turn_completed"
+      ]
+    },
+    "at": { "type": "string", "format": "date-time" },
+    "principal_id": { "type": "string", "minLength": 1 },
+    "role": {
+      "enum": [
+        "store_associate",
+        "store_manager",
+        "merchant",
+        "planner",
+        "analyst"
+      ]
+    },
+    "model_version": { "type": "string" },
+    "semantic_model_version": { "type": "string" },
+    "decision": { "type": "string" },
+    "refusal_code": { "type": "string" },
+    "tool_name": { "type": "string" },
+    "tool_call_id": { "type": "string" },
+    "arguments_hash": { "type": "string" },
+    "effect": { "enum": ["allow", "allow_with_injection", "deny", "invalid", "replace_with_template", "ignore_as_data"] },
+    "policy_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "row_count": { "type": "integer", "minimum": 0 },
+    "latency_ms": { "type": "integer", "minimum": 0 },
+    "response_type": { "enum": ["answer", "clarification", "refusal"] },
+    "terminal_state": { "enum": ["responded", "refused", "failed"] }
+  }
+}

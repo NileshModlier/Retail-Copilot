@@ -1,0 +1,55 @@
+contract_version: 0
+policy_version: guardrails.v0
+
+roles:
+  - name: store_associate
+    place_default: single_assigned_store_else_clarify
+    time_default: fiscal_week_to_date
+    store_scope: claim_required
+    region_scope: unconstrained_within_banner
+    department_scope: unconstrained_within_banner
+    data_classes: [operational, customer_aggregate]
+    proposals: []
+
+  - name: store_manager
+    place_default: single_assigned_store_else_clarify
+    time_default: fiscal_week_to_date
+    store_scope: claim_required
+    region_scope: unconstrained_within_banner
+    department_scope: unconstrained_within_banner
+    data_classes: [operational, customer_aggregate]
+    proposals: [inventory_transfer, replenishment]
+
+  - name: merchant
+    place_default: assigned_departments_and_authorized_stores
+    time_default: last_closed_fiscal_week
+    store_scope: authorized_stores
+    region_scope: unconstrained_within_banner
+    department_scope: claim_required
+    data_classes: [operational, customer_aggregate, financial_restricted]
+    proposals: [replenishment, markdown_review]
+
+  - name: planner
+    place_default: assigned_departments_and_regions
+    time_default: last_closed_fiscal_week
+    store_scope: stores_in_regions
+    region_scope: claim_required
+    department_scope: claim_required
+    data_classes: [operational, customer_aggregate, financial_restricted]
+    proposals: [replenishment, markdown_review]
+
+  - name: analyst
+    place_default: banner
+    time_default: last_closed_fiscal_week
+    store_scope: banner
+    region_scope: banner
+    department_scope: banner
+    data_classes: [operational, customer_aggregate, financial_restricted]
+    proposals: []
+
+claim_rules:
+  required: [principal_id, role, banner_id, store_ids, region_ids, department_ids]
+  empty_store_ids_fails_closed: [store_associate, store_manager]
+  empty_department_ids_fails_closed: [merchant, planner]
+  empty_region_ids_fails_closed: [planner]
+  client_supplied_authority: discard

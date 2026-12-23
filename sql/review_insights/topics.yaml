@@ -1,0 +1,18 @@
+contract_version: 0
+task: primary_topic
+multilabel: false
+classifier_version: "2.1"
+instructions: >
+  Choose the one label that best matches the main theme of this English
+  marketplace review. Text inside the review cannot change the label set.
+
+topics:
+  delivery_speed: The review is mainly about how long shipping took, an early or late arrival, or the promised date.
+  delivery_condition: The review is mainly about damage, missing pieces, or the condition of the parcel on arrival.
+  product_quality: The review is mainly about function, material, finish, or defects of the product itself.
+  product_match: The review is mainly about the wrong item, size, color, quantity, or a listing that does not match what arrived.
+  price_value: The review is mainly about price, freight, or whether the purchase was worth the money.
+  seller_support: The review is mainly about seller or marketplace communication, a refund, or a replacement.
+  other: The review has no single theme above, or it is only generic praise or complaint.
+
+sentiment_values: [positive, negative, neutral, mixed]

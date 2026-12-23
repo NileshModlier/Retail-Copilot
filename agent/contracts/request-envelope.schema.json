@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:retail-copilot:schema:request-envelope:0",
+  "title": "RequestEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "policy_version",
+    "trace_id",
+    "turn_id",
+    "conversation_id",
+    "sent_at",
+    "principal",
+    "input"
+  ],
+  "properties": {
+    "contract_version": { "const": 0 },
+    "policy_version": { "const": "guardrails.v0" },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "turn_id": { "type": "string", "minLength": 1 },
+    "conversation_id": { "type": "string", "minLength": 1 },
+    "sent_at": { "type": "string", "format": "date-time" },
+    "principal": { "$ref": "#/$defs/principal" },
+    "input": { "$ref": "#/$defs/input" }
+  },
+  "$defs": {
+    "principal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal_id",
+        "role",
+        "banner_id",
+        "store_ids",
+        "region_ids",
+        "department_ids"
+      ],
+      "properties": {
+        "principal_id": { "type": "string", "minLength": 1 },
+        "role": {
+          "enum": [
+            "store_associate",
+            "store_manager",
+            "merchant",
+            "planner",
+            "analyst"
+          ]
+        },
+        "banner_id": { "type": "string", "minLength": 1 },
+        "store_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "region_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "department_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "channel"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "channel": {
+          "enum": ["store_console", "merchant_workspace", "api"]
+        },
+        "locale": { "const": "en" }
+      }
+    }
+  }
+}

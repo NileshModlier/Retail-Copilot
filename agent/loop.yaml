@@ -1,0 +1,72 @@
+contract_version: 0
+name: governed_turn
+policy_version: guardrails.v0
+initial: received
+terminal: [responded, refused, failed]
+
+budgets:
+  max_planner_steps: 8
+  max_tool_calls: 6
+  max_clarifications: 1
+  max_identical_tool_repeats: 2
+  max_response_length: 4000
+
+on_budget_exhausted:
+  if_grounded_evidence: responded
+  response_type: refusal
+  refusal_code: system_limit
+  if_no_evidence:
+    response_type: refusal
+    refusal_code: system_limit
+
+states:
+  - name: received
+    on:
+      envelope_valid: authorize_turn
+      envelope_invalid: failed
+
+  - name: authorize_turn
+    on:
+      claims_accepted: planning
+      claims_rejected: refused
+
+  - name: planning
+    on:
+      decision_tool_call: authorize_tool
+      decision_final: guard_output
+      decision_clarify: guard_output
+      decision_refuse: refused
+      planner_budget_exhausted: guard_output
+      planner_invalid: failed
+
+  - name: authorize_tool
+    on:
+      tool_allowed: execute_tool
+      tool_denied: observing
+
+  - name: execute_tool
+    on:
+      tool_returned: observing
+      tool_error: observing
+
+  - name: observing
+    on:
+      budget_remaining: planning
+      tool_budget_exhausted: guard_output
+      denied_repeat_budget_exhausted: guard_output
+
+  - name: guard_output
+    on:
+      output_approved: responded
+      output_replaced_with_refusal: refused
+      output_invalid: failed
+
+  - name: responded
+  - name: refused
+  - name: failed
+
+notes:
+  - A clarification is a responded turn with response type clarification. The next message is a new turn.
+  - A denied tool call still produces a ToolResult and counts toward max_tool_calls.
+  - Identical repeats compare tool name plus normalized arguments. Scope injected by the runtime is part of the comparison.
+  - The planner may reform once after invalid or after a mixed-metric denial. A scope or restricted-data denial is not a prompt to rephrase the same ask.

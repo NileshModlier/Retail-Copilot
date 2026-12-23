@@ -1,0 +1,64 @@
+contract_version: 0
+semantic_model_version: semantic.v0
+
+time:
+  calendar: fiscal
+  grains: [fiscal_date, fiscal_week, fiscal_period, fiscal_year]
+  sales_end: last_closed_fiscal_day
+  open_day_behavior: >
+    Questions about today or an unclosed fiscal day resolve to the last closed
+    fiscal day. The result carries quality flag freshness_closed_period_only.
+    The tool does not return a partial intraday sales figure.
+  named_windows:
+    fiscal_week_to_date: Current fiscal week through the last closed fiscal day.
+    last_closed_fiscal_week: The most recently completed fiscal week.
+    fiscal_period_to_date: Current fiscal period through the last closed fiscal day.
+  phrase_resolution:
+    yesterday: The last closed fiscal day when that day is the previous civil day in the store's timezone; otherwise clarify.
+    last_week: last_closed_fiscal_week
+    this_week: fiscal_week_to_date
+    this_period: fiscal_period_to_date
+  timezone: store_local_for_store_scope_else_banner
+
+hierarchies:
+  place: [banner_id, region_id, store_id]
+  product: [division_id, department_id, class_id, sku_id]
+  product_alternate: [brand_id, sku_id]
+
+dimensions:
+  - name: banner_id
+    key: true
+  - name: region_id
+    key: true
+    parent: banner_id
+  - name: store_id
+    key: true
+    parent: region_id
+  - name: channel
+    enum: [store, digital, marketplace]
+  - name: division_id
+    key: true
+  - name: department_id
+    key: true
+    parent: division_id
+  - name: class_id
+    key: true
+    parent: department_id
+  - name: sku_id
+    key: true
+    parent: class_id
+  - name: brand_id
+    key: true
+  - name: fiscal_date
+    key: true
+  - name: fiscal_week
+    key: true
+  - name: fiscal_period
+    key: true
+  - name: fiscal_year
+    key: true
+
+filter_rules:
+  closed_keys: [store_ids, region_ids, department_ids, class_ids, sku_ids, brand_ids, channel]
+  rollup: Only along a declared hierarchy.
+  joins: The tool may relate declared facts. The planner cannot request an undeclared join.

@@ -1,0 +1,16 @@
+contract_version: 0
+sample_size: 30
+strata: review_score
+per_stratum: 6
+scores: [1, 2, 3, 4, 5]
+metrics:
+  translation_accuracy:
+    minimum: 0.90
+    pass_rule: Meaning, facts, and polarity of the source text are preserved in review_en.
+  topic_accuracy:
+    minimum: 0.80
+    pass_rule: The label is the dominant theme in sql/review_insights/topics.yaml. If two themes are equally dominant, either label passes.
+  sentiment_accuracy:
+    minimum: 0.85
+    pass_rule: The label matches the text. The 1 to 5 review_score is not the sentiment key.
+certified_when: All 30 frozen sample rows are labeled 0 or 1 and every metric meets its minimum.

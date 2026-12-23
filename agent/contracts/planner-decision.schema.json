@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:retail-copilot:schema:planner-decision:0",
+  "title": "PlannerDecision",
+  "oneOf": [
+    { "$ref": "#/$defs/toolCall" },
+    { "$ref": "#/$defs/finalAnswer" },
+    { "$ref": "#/$defs/clarify" },
+    { "$ref": "#/$defs/refuse" }
+  ],
+  "$defs": {
+    "toolName": {
+      "enum": [
+        "semantic_query",
+        "lookup_inventory",
+        "lookup_price_promo",
+        "lookup_store",
+        "search_catalog",
+        "search_knowledge",
+        "propose_action",
+        "sales_trend",
+        "review_topics",
+        "reorder_list",
+        "forecast_for",
+        "review_search",
+        "genie_agent"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280
+    },
+    "toolCall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "tool_name", "arguments", "rationale_summary"],
+      "properties": {
+        "type": { "const": "tool_call" },
+        "tool_name": { "$ref": "#/$defs/toolName" },
+        "arguments": { "type": "object" },
+        "rationale_summary": { "$ref": "#/$defs/rationale" }
+      }
+    },
+    "finalAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "rationale_summary"],
+      "properties": {
+        "type": { "const": "final" },
+        "rationale_summary": { "$ref": "#/$defs/rationale" }
+      }
+    },
+    "clarify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "question", "rationale_summary"],
+      "properties": {
+        "type": { "const": "clarify" },
+        "question": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "rationale_summary": { "$ref": "#/$defs/rationale" }
+      }
+    },
+    "refuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "refusal_code", "rationale_summary"],
+      "properties": {
+        "type": { "const": "refuse" },
+        "refusal_code": { "$ref": "#/$defs/refusalCode" },
+        "rationale_summary": { "$ref": "#/$defs/rationale" }
+      }
+    },
+    "refusalCode": {
+      "enum": [
+        "out_of_role",
+        "out_of_scope",
+        "restricted_data",
+        "insufficient_grounding",
+        "disallowed_request",
+        "unsupported_action",
+        "unsupported_language",
+        "ambiguity",
+        "system_limit",
+        "upstream_unavailable"
+      ]
+    }
+  }
+}

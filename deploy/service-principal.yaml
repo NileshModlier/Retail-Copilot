@@ -1,0 +1,23 @@
+name: retail-copilot-runtime
+kind: databricks_apps_service_principal
+warehouse: retail-copilot-warehouse
+warehouse_permission: CAN_USE
+function_owner: retail-data-owner
+secrets_in_repo: false
+
+execute:
+  - retail.ai.sales_trend
+  - retail.ai.review_topics
+  - retail.ai.reorder_list
+  - retail.ai.forecast_for
+
+insert:
+  - retail.ops.turn_rating
+
+denied:
+  - MODIFY on retail.gold
+  - MODIFY on retail.ai
+  - SELECT on retail.bronze
+  - SELECT on retail.ai.review_insights_quarantine
+  - CREATE FUNCTION
+  - client secrets and personal access tokens in the repository

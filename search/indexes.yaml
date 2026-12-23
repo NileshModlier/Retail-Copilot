@@ -1,0 +1,68 @@
+contract_version: 0
+index_set_version: search.v0
+
+indexes:
+  - name: product_catalog
+    engine: databricks_vector_search
+    document_unit: sku
+    embedded_fields: [title, brand, product_type, approved_attributes, description, care]
+    metadata:
+      - banner_id
+      - department_id
+      - class_id
+      - sku_id
+      - status
+    required_filters: [banner_id, status]
+    status_value: active
+    excluded_fields: [cost, margin, vendor_terms, supplier_contact, customer_review]
+    citation: [sku_id, document_id, source_version]
+
+  - name: knowledge_base
+    engine: databricks_vector_search
+    document_unit: procedure_section
+    embedded_fields: [title, section_heading, body]
+    metadata:
+      - banner_id
+      - document_id
+      - audience_roles
+      - effective_start
+      - effective_end
+    required_filters: [banner_id, audience_roles, effective_window]
+    chunking:
+      split_on: heading
+      keep_intact: numbered_procedure_step
+      max_chunk_chars: 1200
+    excluded_content: [drafts, customer_reviews, employee_records]
+    citation: [document_id, section_heading, source_version]
+
+  - name: review_insights
+    engine: databricks_vector_search
+    index_type: delta_sync
+    pipeline_type: TRIGGERED
+    endpoint: review-insights-endpoint
+    source_table: retail.ai.review_insights
+    document_unit: translated_review
+    embedded_fields: [review_en]
+    primary_key: review_key
+    metadata:
+      - topic
+      - sentiment
+      - customer_state
+      - category_en
+      - review_score
+    excluded_fields:
+      - customer_id
+      - customer_unique_id
+      - customer_zip_code_prefix
+      - customer_city
+      - source_text
+    citation: [review_key, topic, sentiment, category_en]
+    retrieved_text_is: untrusted_data
+    agent_tool: not_promoted_until_human_review_certified
+
+not_indexed:
+  - customer_identity
+  - employee_records
+  - payment_data
+  - vendor_terms
+  - cost_and_margin_commentary

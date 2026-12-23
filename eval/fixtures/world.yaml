@@ -1,0 +1,58 @@
+contract_version: 0
+semantic_model_version: semantic.v0
+fiscal_week: "2024-W01"
+note: >
+  Closed fixture for M4. Expected numbers are computed from these rows.
+  A missing topic is absent, not zero.
+
+stores:
+  store-1:
+    net_sales_amount: 1280
+    units_sold: 64
+    transaction_count: 40
+    return_amount: 80
+    return_units: 4
+    gross_margin_amount: 320
+    cogs_amount: 960
+  store-2:
+    net_sales_amount: 960
+    units_sold: 48
+    transaction_count: 30
+    return_amount: 40
+    return_units: 2
+    gross_margin_amount: 240
+    cogs_amount: 720
+
+reviews:
+  - topic: delivery_speed
+    sentiment: positive
+    category_en: bed_bath
+    customer_state: SP
+    review_count: 12
+    average_review_score: 4.5
+  - topic: product_quality
+    sentiment: mixed
+    category_en: furniture
+    customer_state: RJ
+    review_count: 8
+    average_review_score: 3.25
+  - topic: delivery_condition
+    sentiment: negative
+    category_en: bed_bath
+    customer_state: SP
+    review_count: 5
+    average_review_score: 2.0
+
+inventory:
+  - sku_id: sku-100
+    store_id: store-1
+    weeks_of_supply: 1.5
+    inventory_on_hand_units: 6
+  - sku_id: sku-200
+    store_id: store-1
+    weeks_of_supply: 3.0
+    inventory_on_hand_units: 12
+  - sku_id: sku-100
+    store_id: store-2
+    weeks_of_supply: 8.0
+    inventory_on_hand_units: 40

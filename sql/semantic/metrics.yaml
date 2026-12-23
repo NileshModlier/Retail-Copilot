@@ -1,0 +1,183 @@
+contract_version: 0
+semantic_model_version: semantic.v0
+calendar: fiscal
+sales_freshness: last_closed_fiscal_day
+currency: banner
+null_rule: A missing fact is not zero. The tool must not coerce absence to zero.
+
+logical_facts:
+  - sales
+  - inventory_position
+  - price_position
+  - store
+  - product
+  - traffic
+
+metrics:
+  - name: net_sales_amount
+    description: Sales after discounts and returns, excluding tax. Employee-discount transactions flagged non-retail are excluded.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: currency
+    display_precision: 2
+    classification: operational
+
+  - name: units_sold
+    description: Units sold after returns, on the same population as net_sales_amount.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: count
+    display_precision: 0
+    classification: operational
+
+  - name: return_amount
+    description: Absolute currency value of returns included in the net sales population.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: currency
+    display_precision: 2
+    classification: operational
+
+  - name: return_units
+    description: Units returned, on the same population as return_amount.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: count
+    display_precision: 0
+    classification: operational
+
+  - name: transaction_count
+    description: Count of retail transactions in the net sales population.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: count
+    display_precision: 0
+    classification: operational
+
+  - name: average_unit_retail
+    description: net_sales_amount divided by units_sold. Null when units_sold is 0, with quality flag denominator_zero.
+    fact: sales
+    aggregation: ratio
+    additive: false
+    unit: currency
+    display_precision: 2
+    classification: operational
+    numerator: net_sales_amount
+    denominator: units_sold
+
+  - name: inventory_on_hand_units
+    description: Units on hand at the snapshot. lookup_inventory and semantic aggregates must both use this definition.
+    fact: inventory_position
+    aggregation: sum
+    additive: true
+    unit: count
+    display_precision: 0
+    classification: operational
+
+  - name: inventory_in_transit_units
+    description: Units in transit to the store and not yet in on-hand.
+    fact: inventory_position
+    aggregation: sum
+    additive: true
+    unit: count
+    display_precision: 0
+    classification: operational
+
+  - name: weeks_of_supply
+    description: inventory_on_hand_units divided by average weekly units_sold over the trailing four closed fiscal weeks. Null when the denominator is 0.
+    fact: inventory_position
+    aggregation: ratio
+    additive: false
+    unit: weeks
+    display_precision: 1
+    classification: operational
+    numerator: inventory_on_hand_units
+    denominator: trailing_4_closed_weeks_average_units_sold
+
+  - name: in_stock_rate
+    description: >
+      Share of replenishable sku-store-days in the window whose day-end
+      inventory_on_hand_units is greater than 0. Rows missing the replenishable
+      flag are excluded and flagged excluded_missing_replenishable_flag.
+      They are not treated as replenishable.
+    fact: inventory_position
+    aggregation: ratio
+    additive: false
+    unit: ratio
+    display_format: percent_1
+    classification: operational
+
+  - name: sell_through_rate
+    description: units_sold divided by (units_sold plus ending inventory_on_hand_units) for the window. Null when the denominator is 0.
+    fact: sales
+    aggregation: ratio
+    additive: false
+    unit: ratio
+    display_format: percent_1
+    classification: operational
+
+  - name: cogs_amount
+    description: Cost of goods for the same population as net_sales_amount.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: currency
+    display_precision: 2
+    classification: financial_restricted
+
+  - name: gross_margin_amount
+    description: net_sales_amount minus cogs_amount. Null when either input is missing.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: currency
+    display_precision: 2
+    classification: financial_restricted
+
+  - name: gross_margin_rate
+    description: gross_margin_amount divided by net_sales_amount. Null when net_sales_amount is 0.
+    fact: sales
+    aggregation: ratio
+    additive: false
+    unit: ratio
+    display_format: percent_1
+    classification: financial_restricted
+
+  - name: markdown_amount
+    description: Permanent and promotional markdown currency on the net sales population. Not a recommended future price.
+    fact: sales
+    aggregation: sum
+    additive: true
+    unit: currency
+    display_precision: 2
+    classification: financial_restricted
+
+  - name: traffic_count
+    description: Unidentified store traffic counts. Not a count of known customers.
+    fact: traffic
+    aggregation: sum
+    additive: true
+    unit: count
+    display_precision: 0
+    classification: customer_aggregate
+
+  - name: conversion_rate
+    description: transaction_count divided by traffic_count. Null when traffic_count is 0.
+    fact: traffic
+    aggregation: ratio
+    additive: false
+    unit: ratio
+    display_format: percent_1
+    classification: customer_aggregate
+
+excluded_subjects:
+  - customer_identity
+  - loyalty_profile
+  - employee_profile
+  - payment_instrument
+  - vendor_payment_terms

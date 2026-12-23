@@ -1,0 +1,48 @@
+schema_version = 1
+
+[agent]
+framework = "langgraph"
+server = "agentbricks"
+
+[memory_store]
+name = "retail-copilot-memory"
+
+[session_store]
+name = "retail-copilot-sessions"
+
+[tracing]
+experiment_name = "/Shared/agentbricks_traces/retail-copilot"
+
+# Unity Catalog functions. auth must be "app" for uc_function bindings.
+[[tools]]
+id = "sales_trend"
+auth = "app"
+source = { kind = "uc_function", function = "retail.ai.sales_trend" }
+
+[[tools]]
+id = "review_topics"
+auth = "app"
+source = { kind = "uc_function", function = "retail.ai.review_topics" }
+
+[[tools]]
+id = "reorder_list"
+auth = "app"
+source = { kind = "uc_function", function = "retail.ai.reorder_list" }
+
+[[tools]]
+id = "forecast_for"
+auth = "app"
+source = { kind = "uc_function", function = "retail.ai.forecast_for" }
+
+# AI Search MCP for retail.ai.review_insights_index.
+# Endpoint shape: /api/2.0/mcp/ai-search/retail/ai/review_insights_index
+[[tools]]
+id = "review_search"
+auth = "user"
+source = { kind = "mcp", service = "retail.ai.review_insights_index" }
+
+# Replace the space id with the governed Genie Agent before deploy.
+[[tools]]
+id = "genie_agent"
+auth = "user"
+source = { kind = "genie_agent", space_id = "REPLACE_WITH_GENIE_SPACE_ID" }

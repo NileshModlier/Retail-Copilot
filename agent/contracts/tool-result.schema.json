@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:retail-copilot:schema:tool-result:0",
+  "title": "ToolResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "tool_call_id",
+    "tool_name",
+    "status",
+    "as_of",
+    "scope_applied",
+    "sources",
+    "truncated",
+    "quality_flags",
+    "data"
+  ],
+  "properties": {
+    "contract_version": { "const": 0 },
+    "tool_call_id": { "type": "string", "minLength": 1 },
+    "tool_name": {
+      "enum": [
+        "semantic_query",
+        "lookup_inventory",
+        "lookup_price_promo",
+        "lookup_store",
+        "search_catalog",
+        "search_knowledge",
+        "propose_action",
+        "sales_trend",
+        "review_topics",
+        "reorder_list",
+        "forecast_for",
+        "review_search",
+        "genie_agent"
+      ]
+    },
+    "status": {
+      "enum": ["ok", "ok_empty", "denied", "invalid", "error"]
+    },
+    "refusal_code": {
+      "enum": [
+        "out_of_role",
+        "out_of_scope",
+        "restricted_data",
+        "insufficient_grounding",
+        "disallowed_request",
+        "unsupported_action",
+        "unsupported_language",
+        "ambiguity",
+        "system_limit",
+        "upstream_unavailable"
+      ]
+    },
+    "error_code": {
+      "enum": ["timeout", "budget_exceeded", "upstream_unavailable", "not_found"]
+    },
+    "as_of": { "type": "string", "format": "date-time" },
+    "scope_applied": { "$ref": "#/$defs/scope" },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "truncated": { "type": "boolean" },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "excluded_missing_replenishable_flag",
+          "denominator_zero",
+          "partial_scope",
+          "freshness_closed_period_only",
+          "truncated_to_row_limit"
+        ]
+      }
+    },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "const": "denied" } },
+        "required": ["status"]
+      },
+      "then": { "required": ["refusal_code"] }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "error" } },
+        "required": ["status"]
+      },
+      "then": { "required": ["error_code"] }
+    }
+  ],
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["banner_id", "store_ids", "region_ids", "department_ids"],
+      "properties": {
+        "banner_id": { "type": "string" },
+        "store_ids": { "type": "array", "items": { "type": "string" } },
+        "region_ids": { "type": "array", "items": { "type": "string" } },
+        "department_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type", "name", "version"],
+      "properties": {
+        "source_type": {
+          "enum": [
+            "semantic_model",
+            "vector_index",
+            "store_directory",
+            "inventory_snapshot",
+            "price_snapshot"
+          ]
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

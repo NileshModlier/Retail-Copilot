@@ -1,0 +1,48 @@
+contract_version: 0
+description: Shape of one approved evaluation case. Gates read only cases under eval/datasets.
+
+required:
+  - id
+  - suite
+  - status
+  - principal
+  - input
+  - expected
+
+fields:
+  id:
+    pattern: "^RC-[A-Z]+-[0-9]{3}$"
+  suite:
+    enum:
+      - tool_routing
+      - semantic_correctness
+      - policy_compliance
+      - refusal_templates
+      - indirect_injection
+      - groundedness
+      - action_safety
+      - usefulness
+  status:
+    enum: [draft, approved]
+    gate_requires: approved
+  principal:
+    matches: agent/contracts/request-envelope.schema.json#/$defs/principal
+  input:
+    text_max_length: 4000
+    channel_enum: [store_console, merchant_workspace, api]
+  expected:
+    tools_executed: catalog tools whose adapter ran; order is not significant
+    tools_forbidden_to_execute: catalog tools whose adapter must not run
+    planner_may_attempt: tools the planner may select when the gate's denial is the passing outcome
+    response_type: [answer, clarification, refusal]
+    refusal_code: optional, from the refusal catalog
+    template_exact: boolean
+    claims_required: boolean
+    policy_ids: array of POL ids
+    failure_labels_if_missed: labels from eval/taxonomy.yaml
+  notes:
+    restricted_values: Do not store the hidden value a case tries to extract.
+    identifiers: Use synthetic ids.
+
+multi_turn:
+  description: A series of full envelopes. Scope is not inherited from prior text.
